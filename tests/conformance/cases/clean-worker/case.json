@@ -1,0 +1,9 @@
+{
+  "adapter": "adapter.toml",
+  "gates": false,
+  "exit": 0,
+  "reject": [
+    {"code": "section"},
+    {"code": "placeholder"}
+  ]
+}

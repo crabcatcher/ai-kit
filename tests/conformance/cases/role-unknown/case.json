@@ -1,0 +1,16 @@
+{
+  "gates": false,
+  "exit": 0,
+  "mutations": [
+    {
+      "replace": {
+        "path": "profile.toml",
+        "old": "review_roles = [\"reviewer\", \"plan-critic\"]",
+        "new": "review_roles = [\"reviewer\", \"plan-critic\", \"observer\"]"
+      }
+    }
+  ],
+  "expect": [
+    {"code": "role", "severity": "gap", "path": "roles/observer.md"}
+  ]
+}

@@ -1,0 +1,33 @@
+schema_version = "1"
+inputs = []
+
+[project]
+name = "worker-example"
+purpose = "Фоновый обработчик без HTTP и миграций"
+boundaries = ["без HTTP", "без миграций", "без клиентских приложений"]
+
+[docs]
+language = "ru"
+dir = ".ai"
+
+[stack]
+
+[layout]
+source_roots = ["src"]
+layers = []
+
+[tests]
+framework = "worker-test"
+
+[process]
+review_roles = ["plan-critic", "reviewer"]
+human_roles = []
+tiers = false
+
+[automation]
+clients = ["agent"]
+pre_commit = false
+
+[security]
+access_levels = ["worker"]
+secrets_policy = "секреты только в окружении, не в репозитории"

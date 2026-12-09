@@ -57,6 +57,12 @@ path = "{docs.dir}/security.md"
 title = "Доступы и данные"
 
 [[document]]
+id = "agent-safety"
+template = "templates/agent-safety.md.tpl"
+path = "{docs.dir}/agent-safety.md"
+title = "Безопасность агента"
+
+[[document]]
 id = "review"
 template = "templates/review.md.tpl"
 path = "{docs.dir}/review.md"
@@ -103,3 +109,15 @@ id = "feature"
 template = "templates/feature.md.tpl"
 path = "{docs.dir}/templates/feature.md"
 title = "Шаблон файла функции"
+
+[[document]]
+id = "plan-critic"
+template = "templates/role-plan-critic.md.tpl"
+path = "{docs.dir}/roles/plan-critic.md"
+title = "Роль: критик плана"
+
+[[document]]
+id = "reviewer"
+template = "templates/role-reviewer.md.tpl"
+path = "{docs.dir}/roles/reviewer.md"
+title = "Роль: ревьюер"

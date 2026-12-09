@@ -56,7 +56,7 @@
 - фрагмент, начинающийся с шапки таблицы, — ошибка, если шаблон уже дал шапку вплотную перед маркером;
 - пустой `generated:`-фрагмент удаляет раздел, если в нём не осталось содержимого; пустой `adapter:`-фрагмент раздел сохраняет — видимый пробел, а не тихое удаление.
 
-Генератор заполняет `generated:canon`, `generated:adapter`, `generated:project`, `generated:no-gate`, `generated:rules`, `generated:baseline`, `generated:features` и `generated:gaps`; источники — [generator.md](./generator.md). У `generated:incidents` и `generated:debt` источника нет: их разделы исчезают, а не заполняются догадкой. Ручное содержимое маркеров `adapter:` генератор сохраняет, если адаптер не дал нового.
+Генератор заполняет `generated:canon`, `generated:adapter`, `generated:project`, `generated:no-gate`, `generated:rules`, `generated:baseline`, `generated:features` и `generated:gaps`; источники — [generator.md](./generator.md). У `generated:incidents` и `generated:debt` источника нет: `debt` исчезает, а `incidents` сохраняется благодаря статическому тексту под маркером. Ручное содержимое маркеров `adapter:` генератор сохраняет, если адаптер не дал нового.
 
 Пустым считается раздел, где не осталось содержимого, кроме обычных комментариев, горизонтальной линии или таблицы без строк данных. Раздел с `adapter:`-маркером пустым не считается: он остаётся в документе, пока адаптер не даст текст. Заголовок первого уровня не удаляется никогда. Правило действует рекурсивно: опустевший подраздел удаляется, а следом может опустеть и родительский.
 
@@ -92,6 +92,7 @@
 | `architecture` | `{docs.dir}/architecture.md` | назначение, границы, слои, решения |
 | `patterns` | `{docs.dir}/patterns.md` | договорённости кода |
 | `security` | `{docs.dir}/security.md` | доступы, владение, секреты |
+| `agent-safety` | `{docs.dir}/agent-safety.md` | классы угроз, границы харнесса, стоимость |
 | `review` | `{docs.dir}/review.md` | порядок ревью и блокеры |
 | `features-index` | `{docs.dir}/FEATURES.md` | карта функциональности |
 | `tech-debt` | `{docs.dir}/tech-debt.md` | отложенное с триггером |
@@ -100,6 +101,10 @@
 | `plan` | `{docs.dir}/templates/plan.md` | шаблон плана для копирования |
 | `review-report` | `{docs.dir}/templates/review-report.md` | шаблон отчёта ревью |
 | `feature` | `{docs.dir}/templates/feature.md` | шаблон файла функции |
+| `plan-critic` | `{docs.dir}/roles/plan-critic.md` | роль критика плана |
+| `reviewer` | `{docs.dir}/roles/reviewer.md` | роль ревьюера |
+
+Роли — обычные документы манифеста: у них один H1, живые ссылки и маркер `adapter:role-notes` для проектных уточнений. `doctor` проверяет шесть разделов: «Задача», «Вход», «Порядок», «Выход», «Чего не делает», «Деградация». Подключение к харнессу — [harness.md](./harness.md).
 
 Документы процесса — `pipeline`, `review`, `development` — задают маршрут и артефакты. Шаблоны в `templates/` не являются готовыми документами: они копируются под конкретную задачу или функцию.
 

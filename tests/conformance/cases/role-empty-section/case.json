@@ -1,0 +1,22 @@
+{
+  "gates": false,
+  "exit": 1,
+  "mutations": [
+    {
+      "replace": {
+        "path": "profile.toml",
+        "old": "review_roles = [\"reviewer\", \"plan-critic\"]",
+        "new": "review_roles = [\"reviewer\", \"plan-critic\", \"observer\"]"
+      }
+    },
+    {
+      "write": {
+        "path": ".project/roles/observer.md",
+        "text": "# Роль: наблюдатель\n\n## Задача\n\nСмотреть на изменение со стороны.\n\n## Вход\n\nДифф.\n\n## Порядок\n\nЧитать дифф.\n\n## Выход\n\n---\n\n## Чего не делает\n\nНе правит файлы.\n\n## Деградация\n\nВозвращает частичный отчёт.\n"
+      }
+    }
+  ],
+  "expect": [
+    {"code": "role", "severity": "error", "path": "roles/observer.md", "message": "пуст"}
+  ]
+}

@@ -20,6 +20,7 @@ FEATURE_LINK = re.compile(r"`([^`]+\.md)`")
 EMPTY_ADAPTER = re.compile(r"<!-- adapter:([a-z0-9-]+):begin -->\s*<!-- adapter:\1:end -->")
 PLACEHOLDER = re.compile(r"(?<![\w/])<[^<>\n]{1,40}>")
 FEATURE_SECTIONS = ("## Назначение", "## Логика", "## Контракты", "## Где в коде", "## Нюансы", "## Что не разобрано")
+ROLE_SECTIONS = ("## Задача", "## Вход", "## Порядок", "## Выход", "## Чего не делает", "## Деградация")
 CODE_PATH = re.compile(r"`([^`]+)`")
 EXTERNAL = ("http://", "https://", "mailto:", "tel:")
 
@@ -65,6 +66,7 @@ def run(request: DoctorRequest) -> Report:
         return Report(tuple(diagnostics))
 
     diagnostics.extend(_document_diagnostics(documents, raw, request))
+    diagnostics.extend(_role_diagnostics(documents, raw, request, parsed))
     diagnostics.extend(_unknowns_diagnostics(documents, raw, request))
     diagnostics.extend(_features_diagnostics(documents, request, parsed))
     diagnostics.extend(_inputs_diagnostics(parsed, request))
@@ -170,6 +172,131 @@ def _document_diagnostics(
         diagnostics.extend(_text_diagnostics(text, relative))
         diagnostics.extend(_link_diagnostics(text, path, relative, request.root))
     return diagnostics
+
+
+def _role_diagnostics(
+    documents: list[templates.Document],
+    values: dict[str, Any],
+    request: DoctorRequest,
+    parsed: profile.Profile,
+) -> list[Diagnostic]:
+    diagnostics: list[Diagnostic] = []
+    docs_dir = parsed.docs.dir.replace("\\", "/").strip("/")
+    role_prefix = f"{docs_dir}/roles/"
+    role_documents: dict[str, str] = {}
+    for document in documents:
+        relative = templates.document_path(document, values).replace("\\", "/")
+        if relative.startswith(role_prefix) and relative.endswith(".md"):
+            role_id = relative[len(role_prefix):-3]
+            if role_id:
+                role_documents[role_id] = relative
+
+    human_roles = list(parsed.process.human_roles)
+    review_roles = list(parsed.process.review_roles)
+
+    for role in human_roles:
+        if role in role_documents:
+            diagnostics.append(
+                Diagnostic("role", "error", role_documents[role], f"каноническая роль {role} объявлена человеческой")
+            )
+            continue
+        if role not in review_roles:
+            diagnostics.append(
+                Diagnostic("role", "warning", f"{role_prefix}{role}.md", f"человеческая роль {role} не объявлена в process.review_roles")
+            )
+
+    for role in review_roles:
+        if role in human_roles:
+            continue
+        if role in role_documents:
+            relative = role_documents[role]
+            path = _inside(request.root, relative)
+            if path is None or not path.is_file():
+                continue
+            text = _read_text(path)
+            if text is not None:
+                diagnostics.extend(_role_sections(text, relative))
+            continue
+        relative = f"{role_prefix}{role}.md"
+        path = _inside(request.root, relative)
+        if path is not None and path.is_file():
+            text = _read_text(path)
+            if text is None:
+                diagnostics.append(Diagnostic("role", "error", relative, "роль не читается"))
+                continue
+            diagnostics.extend(_text_diagnostics(text, relative))
+            diagnostics.extend(_link_diagnostics(text, path, relative, request.root))
+            diagnostics.extend(_role_sections(text, relative))
+        else:
+            diagnostics.append(
+                Diagnostic("role", "gap", relative, f"артефакт роли {role} не проверяется: файла нет")
+            )
+
+    roles_root = _inside(request.root, role_prefix)
+    if roles_root is not None and roles_root.is_dir():
+        for path in sorted(roles_root.glob("*.md")):
+            role = path.stem
+            relative = f"{role_prefix}{path.name}"
+            if role in role_documents or role in review_roles:
+                continue
+            diagnostics.append(
+                Diagnostic("role", "warning", relative, f"артефакт роли {role} не объявлен в process.review_roles")
+            )
+    return diagnostics
+
+
+def _role_sections(text: str, relative: str) -> list[Diagnostic]:
+    diagnostics: list[Diagnostic] = []
+    lines = text.splitlines()
+    headings = {
+        line[3:].strip(): index
+        for index, line in enumerate(lines)
+        if line.startswith("## ") and line[3:].strip()
+    }
+    for heading in ROLE_SECTIONS:
+        title = heading[3:]
+        start = headings.get(title)
+        if start is None:
+            diagnostics.append(Diagnostic("role", "error", relative, f"в роли нет раздела {title}"))
+            continue
+        end = len(lines)
+        for index in range(start + 1, len(lines)):
+            if lines[index].startswith("## "):
+                end = index
+                break
+        if _role_body_is_empty(lines[start + 1:end]):
+            diagnostics.append(Diagnostic("role", "error", relative, f"раздел {title} пуст"))
+    return diagnostics
+
+
+def _role_body_is_empty(body: list[str]) -> bool:
+    content: list[str] = []
+    for line in body:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("<!--") and stripped.endswith("-->"):
+            continue
+        if re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", stripped):
+            continue
+        content.append(stripped)
+    if not content:
+        return True
+    if len(content) == 2 and "|" in content[0] and _is_table_separator(content[1]):
+        return True
+    return False
+
+
+def _is_table_separator(line: str) -> bool:
+    cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+    return bool(cells) and all(re.fullmatch(r":?-{2,}:?", cell) for cell in cells)
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return None
 
 
 def _unknowns_diagnostics(

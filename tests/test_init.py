@@ -6,14 +6,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from ai_kit.doctor import DoctorRequest, run
 from ai_kit.init import InitError, Request, generate
 from ai_kit.interview import InterviewError, apply_commands
 from ai_kit.profile import parse
-from ai_kit.templates import TemplateError
+from ai_kit.templates import TemplateError, load_documents
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "profiles" / "example.toml"
 ADAPTER = ROOT / "tests" / "fixtures" / "adapter" / "adapter.toml"
+MANIFEST = len(load_documents(ROOT / "documents.toml", ROOT))
 
 ANSWERS = """
 [[answer]]
@@ -112,10 +114,26 @@ class InitTests(unittest.TestCase):
 
     def test_profile_and_documents_are_written(self) -> None:
         report = generate(self.request())
-        self.assertEqual(len(report.documents), 17)
+        self.assertEqual(len(report.documents), MANIFEST)
         self.assertTrue((self.target / "profile.toml").is_file())
         parse(tomllib.loads(self.read("profile.toml")))
         self.assertIn("# example", self.read("README.md"))
+
+    def test_refresh_creates_new_documents(self) -> None:
+        generate(self.request())
+        for relative in (".project/roles/plan-critic.md", ".project/roles/reviewer.md", ".project/agent-safety.md"):
+            (self.target / relative).unlink()
+        report = generate(self.request(refresh=True, profile=self.target / "profile.toml"))
+        self.assertEqual(len(report.documents), MANIFEST)
+        for relative in (".project/roles/plan-critic.md", ".project/roles/reviewer.md", ".project/agent-safety.md"):
+            self.assertTrue((self.target / relative).is_file(), relative)
+        doctor = run(
+            DoctorRequest(root=self.target, profile=self.target / "profile.toml", adapter=ADAPTER, kit_root=ROOT)
+        )
+        document_errors = [
+            item for item in doctor.diagnostics if item.code == "document" and item.severity == "error"
+        ]
+        self.assertEqual(document_errors, [], doctor.to_table())
 
     def test_registry_contains_all_spaces(self) -> None:
         generate(self.request())
@@ -502,7 +520,7 @@ class InitTests(unittest.TestCase):
         self.assertIn("| `health` | 200 | public | browser |", text)
         self.assertIn("ручной текст", text)
         report = generate(self.request(adapter=adapter))
-        self.assertEqual(len(report.documents), 17)
+        self.assertEqual(len(report.documents), MANIFEST)
         self.assertEqual(report.features, (".project/features/login.md",))
 
     def test_feature_fragment_missing_file_is_error(self) -> None:

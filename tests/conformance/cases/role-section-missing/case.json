@@ -1,0 +1,16 @@
+{
+  "gates": false,
+  "exit": 1,
+  "mutations": [
+    {
+      "replace": {
+        "path": ".project/roles/reviewer.md",
+        "old": "## Выход",
+        "new": "## Итог"
+      }
+    }
+  ],
+  "expect": [
+    {"code": "role", "severity": "error", "path": "roles/reviewer.md", "message": "Выход"}
+  ]
+}

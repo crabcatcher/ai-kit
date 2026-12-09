@@ -1,0 +1,46 @@
+id = "worker-fixture"
+detect = []
+
+[[rules]]
+id = "A1"
+text = "Фоновое задание не пишет в хранилище в обход репозитория"
+label = "дисциплина"
+executor = "—"
+catcher = "ревьюер"
+owner = "владелец проекта"
+trigger = "—"
+
+[[commands]]
+role = "test"
+command = "run-worker-tests"
+
+[[gaps]]
+id = "worker-runtime"
+reason = "рантайм обработчика проверяется отдельным стендом"
+owner = "владелец проекта"
+trigger = "появился стенд обработчика"
+
+[[docs_fragments]]
+target = "plan-critic"
+marker = "adapter:role-notes"
+content = "Проверяй, что шаг не добавляет HTTP-вход и миграцию."
+
+[[docs_fragments]]
+target = "reviewer"
+marker = "adapter:role-notes"
+content = "Для фонового обработчика проверяй идемпотентность и повторную доставку."
+
+[[docs_fragments]]
+target = "agent-safety"
+marker = "adapter:harness-boundaries"
+content = "Права: чтение репозитория, запуск тестов обработчика; запись и сеть — запрещены."
+
+[[docs_fragments]]
+target = "agent-safety"
+marker = "adapter:data"
+content = "Данные обработчика — только фикстуры; прод-очередь недоступна."
+
+[[docs_fragments]]
+target = "agent-safety"
+marker = "adapter:cost"
+content = "Мерить шаги на прогон; бюджет — по истории обработчика."

@@ -48,6 +48,22 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(len(profile.layout.layers), 3)
         self.assertEqual(profile.rules[0].id, "P1")
         self.assertEqual(profile.gates[0].trigger, "второй разработчик")
+        self.assertEqual(profile.process.human_roles, [])
+
+    def test_human_roles_accepts_empty_list(self) -> None:
+        data = copy.deepcopy(example_data())
+        data["process"]["human_roles"] = []
+        self.assertEqual(parse(data).process.human_roles, [])
+
+    def test_human_roles_rejects_non_string(self) -> None:
+        data = copy.deepcopy(example_data())
+        data["process"]["human_roles"] = ["человек", 1]
+        self.assert_error(data, "process.human_roles")
+
+    def test_human_roles_rejects_empty_string(self) -> None:
+        data = copy.deepcopy(example_data())
+        data["process"]["human_roles"] = [""]
+        self.assert_error(data, "process.human_roles")
 
     def test_rule_without_executor_rejected(self) -> None:
         data = copy.deepcopy(example_data())

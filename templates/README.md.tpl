@@ -12,7 +12,9 @@
 - [индекс документов]({{link:docs-index}});
 - [правила и метки]({{link:registry}});
 - [маршрут задачи]({{link:pipeline}});
-- [архитектура и слои]({{link:architecture}}).
+- [архитектура и слои]({{link:architecture}});
+- [безопасность агента]({{link:agent-safety}});
+- [критик плана]({{link:plan-critic}}) и [ревьюер]({{link:reviewer}}).
 
 ## Проверки
 

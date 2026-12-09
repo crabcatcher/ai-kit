@@ -59,7 +59,7 @@ def find_document(document_id: str) -> Document:
 class ManifestTests(unittest.TestCase):
     def test_manifest_is_valid(self) -> None:
         self.assertEqual(validate_documents(ROOT, DOCUMENTS), [])
-        self.assertEqual(len(DOCUMENTS), 17)
+        self.assertEqual(len(DOCUMENTS), 20)
 
     def test_check_works_from_other_directory(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

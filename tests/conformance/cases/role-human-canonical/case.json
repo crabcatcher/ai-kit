@@ -1,0 +1,19 @@
+{
+  "gates": false,
+  "exit": 1,
+  "mutations": [
+    {
+      "replace": {
+        "path": "profile.toml",
+        "old": "review_roles = [\"reviewer\", \"plan-critic\"]",
+        "new": "review_roles = [\"plan-critic\"]\nhuman_roles = [\"reviewer\"]"
+      }
+    }
+  ],
+  "expect": [
+    {"code": "role", "severity": "error", "path": "roles/reviewer.md"}
+  ],
+  "reject": [
+    {"code": "role", "severity": "warning"}
+  ]
+}

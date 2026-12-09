@@ -77,6 +77,7 @@ class Tests:
 class Process:
     branches: str | None
     review_roles: list[str]
+    human_roles: list[str]
     tiers: bool
 
 
@@ -277,9 +278,10 @@ def validate(data: Any) -> list[tuple[str, str]]:
 
     process = section("process")
     if process is not None:
-        _check_keys(process, {"branches", "review_roles", "tiers"}, "process", errors)
+        _check_keys(process, {"branches", "review_roles", "human_roles", "tiers"}, "process", errors)
         _text(process.get("branches"), "process.branches", errors, required=False)
         _strings(process.get("review_roles"), "process.review_roles", errors, required=True)
+        _strings(process.get("human_roles"), "process.human_roles", errors, required=False)
         _flag(process.get("tiers"), "process.tiers", errors)
 
     automation = section("automation")
@@ -391,6 +393,7 @@ def parse(data: Any) -> Profile:
         process=Process(
             branches=data["process"].get("branches"),
             review_roles=data["process"]["review_roles"],
+            human_roles=data["process"].get("human_roles", []),
             tiers=data["process"]["tiers"],
         ),
         automation=Automation(
@@ -552,6 +555,7 @@ def print_schema() -> str:
                 "properties": {
                     "branches": {"type": "string"},
                     "review_roles": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+                    "human_roles": {"type": "array", "items": {"type": "string"}},
                     "tiers": {"type": "boolean"},
                 },
             },

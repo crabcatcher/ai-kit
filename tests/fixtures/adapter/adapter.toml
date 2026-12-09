@@ -45,6 +45,16 @@ target = "architecture.md"
 marker = "adapter:decisions"
 content = "| пример | проверка формы | сложность |"
 
+[[docs_fragments]]
+target = "plan-critic"
+marker = "adapter:role-notes"
+content = "Проверяй только правила, которые есть в реестре проекта."
+
+[[docs_fragments]]
+target = "reviewer"
+marker = "adapter:role-notes"
+content = "Блокер без ссылки на правило проекта — замечание, а не блокер."
+
 [[questions]]
 id = "disabled-gates"
 question = "Какие проверки стека отключены, почему и когда их включат?"

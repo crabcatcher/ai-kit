@@ -48,6 +48,34 @@ FEATURE = """# Функция
 """
 
 
+ROLE_TEXT = """# Роль: наблюдатель
+
+## Задача
+
+Смотреть на изменение со стороны.
+
+## Вход
+
+Дифф и цель изменения.
+
+## Порядок
+
+Читать дифф и правила проекта.
+
+## Выход
+
+Замечания со ссылками.
+
+## Чего не делает
+
+Не правит файлы.
+
+## Деградация
+
+Возвращает частичный отчёт.
+"""
+
+
 def gate_adapter(*, code: int = 0, rules: bool = True, binary: str = PYTHON) -> str:
     parts = []
     if rules:
@@ -143,10 +171,114 @@ class DoctorTests(unittest.TestCase):
         path = self.target / relative
         path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
 
+    def set_process(self, **values) -> None:
+        path = self.target / "profile.toml"
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        data.setdefault("process", {}).update(values)
+        path.write_text(toml_writer.dumps(data), encoding="utf-8")
+
+    def write_role(self, name: str, text: str) -> None:
+        path = self.target / ".project" / "roles" / f"{name}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
     def test_clean_project_has_no_errors(self) -> None:
         self.make()
         report = self.doctor()
         self.assertTrue(report.ok, report.to_table())
+        self.assertEqual([item for item in report.diagnostics if item.code == "role"], [])
+
+    def test_role_section_missing_is_error(self) -> None:
+        self.make()
+        path = self.target / ".project" / "roles" / "reviewer.md"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace("## Выход", "## Итог"),
+            encoding="utf-8",
+        )
+        report = self.doctor()
+        self.assertTrue(
+            any(item.code == "role" and item.severity == "error" for item in report.diagnostics),
+            report.to_table(),
+        )
+
+    def test_unknown_role_is_gap(self) -> None:
+        self.make()
+        self.set_process(review_roles=["reviewer", "plan-critic", "observer"])
+        report = self.doctor()
+        self.assertTrue(
+            any(item.code == "role" and item.severity == "gap" for item in report.diagnostics),
+            report.to_table(),
+        )
+
+    def test_human_role_without_file_is_clean(self) -> None:
+        self.make()
+        self.set_process(review_roles=["reviewer", "plan-critic", "observer"], human_roles=["observer"])
+        report = self.doctor()
+        self.assertEqual([item for item in report.diagnostics if item.code == "role"], [])
+
+    def test_human_role_not_in_review_roles_is_warning(self) -> None:
+        self.make()
+        self.set_process(human_roles=["observer"])
+        report = self.doctor()
+        warnings = [item for item in report.diagnostics if item.code == "role" and item.severity == "warning"]
+        self.assertTrue(warnings, report.to_table())
+
+    def test_canonical_role_in_human_roles_is_error(self) -> None:
+        self.make()
+        self.set_process(human_roles=["reviewer"])
+        report = self.doctor()
+        role = [item for item in report.diagnostics if item.code == "role"]
+        self.assertTrue(any(item.severity == "error" for item in role), report.to_table())
+        self.assertFalse(any(item.severity == "warning" for item in role), report.to_table())
+
+    def test_role_empty_section_is_error(self) -> None:
+        self.make()
+        self.set_process(review_roles=["reviewer", "plan-critic", "observer"])
+        self.write_role("observer", ROLE_TEXT.replace("Замечания со ссылками.", "---"))
+        report = self.doctor()
+        self.assertTrue(
+            any(item.code == "role" and item.severity == "error" and "пуст" in item.message for item in report.diagnostics),
+            report.to_table(),
+        )
+
+    def test_role_heading_prefix_is_not_section(self) -> None:
+        self.make()
+        self.set_process(review_roles=["reviewer", "plan-critic", "observer"])
+        self.write_role("observer", ROLE_TEXT.replace("## Вход", "## Входные данные"))
+        report = self.doctor()
+        self.assertTrue(
+            any(item.code == "role" and item.severity == "error" and "Вход" in item.message for item in report.diagnostics),
+            report.to_table(),
+        )
+
+    def test_role_section_with_only_subheading_is_empty(self) -> None:
+        self.make()
+        self.set_process(review_roles=["reviewer", "plan-critic", "observer"])
+        self.write_role("observer", ROLE_TEXT.replace("Замечания со ссылками.", "### Подробности"))
+        report = self.doctor()
+        self.assertTrue(
+            any(item.code == "role" and item.severity == "error" and "пуст" in item.message for item in report.diagnostics),
+            report.to_table(),
+        )
+
+    def test_custom_role_with_broken_link_is_error(self) -> None:
+        self.make()
+        self.set_process(review_roles=["reviewer", "plan-critic", "observer"])
+        self.write_role("observer", ROLE_TEXT.replace("Читать дифф и правила проекта.", "Читать [правила](missing.md)."))
+        report = self.doctor()
+        self.assertTrue(
+            any(item.code == "link" and item.severity == "error" for item in report.diagnostics),
+            report.to_table(),
+        )
+
+    def test_undeclared_custom_role_is_warning(self) -> None:
+        self.make()
+        self.write_role("observer", ROLE_TEXT)
+        report = self.doctor()
+        self.assertTrue(
+            any(item.code == "role" and item.severity == "warning" for item in report.diagnostics),
+            report.to_table(),
+        )
         self.assertEqual([item for item in report.diagnostics if item.severity == "error"], [])
 
     def test_input_covered(self) -> None:

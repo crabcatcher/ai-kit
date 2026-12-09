@@ -1,5 +1,9 @@
 {
   "gates": false,
   "expect": [],
+  "reject": [
+    {"code": "section"},
+    {"code": "placeholder"}
+  ],
   "exit": 0
 }

@@ -119,6 +119,17 @@ class InitTests(unittest.TestCase):
         parse(tomllib.loads(self.read("profile.toml")))
         self.assertIn("# example", self.read("README.md"))
 
+    def test_agent_safety_shows_clients(self) -> None:
+        generate(self.request())
+        self.assertIn("отсутствие строк ниже", self.read(".project/agent-safety.md"))
+        profile = self.target / "profile.toml"
+        profile.write_text(
+            profile.read_text(encoding="utf-8").replace("clients = []", 'clients = ["agent"]'),
+            encoding="utf-8",
+        )
+        generate(self.request(profile=profile))
+        self.assertIn("- agent", self.read(".project/agent-safety.md"))
+
     def test_refresh_creates_new_documents(self) -> None:
         generate(self.request())
         for relative in (".project/roles/plan-critic.md", ".project/roles/reviewer.md", ".project/agent-safety.md"):

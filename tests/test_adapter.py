@@ -10,6 +10,8 @@ from ai_kit import adapter
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "profiles" / "example.toml"
 FIXTURE = ROOT / "tests" / "fixtures" / "adapter" / "adapter.toml"
+WORKER = ROOT / "tests" / "conformance" / "cases" / "clean-worker" / "adapter.toml"
+WORKER_PROFILE = ROOT / "tests" / "conformance" / "cases" / "clean-worker" / "profile.toml"
 
 
 class AdapterTests(unittest.TestCase):
@@ -33,6 +35,10 @@ class AdapterTests(unittest.TestCase):
 
     def test_fixture_is_valid(self) -> None:
         report = adapter.validate(FIXTURE, EXAMPLE, self.project)
+        self.assertEqual(report.errors, 0, report.to_table())
+
+    def test_worker_fixture_is_valid(self) -> None:
+        report = adapter.validate(WORKER, WORKER_PROFILE, self.project)
         self.assertEqual(report.errors, 0, report.to_table())
 
     def test_unknown_top_level_section(self) -> None:

@@ -188,6 +188,12 @@ class DoctorTests(unittest.TestCase):
         self.assertTrue(report.ok, report.to_table())
         self.assertEqual([item for item in report.diagnostics if item.code == "role"], [])
 
+    def test_generated_documents_have_no_empty_section_or_placeholder(self) -> None:
+        self.make()
+        report = self.doctor()
+        noisy = [item for item in report.diagnostics if item.code in ("section", "placeholder")]
+        self.assertEqual(noisy, [], report.to_table())
+
     def test_role_section_missing_is_error(self) -> None:
         self.make()
         path = self.target / ".project" / "roles" / "reviewer.md"

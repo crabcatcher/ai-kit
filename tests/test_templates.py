@@ -291,6 +291,32 @@ class RenderTests(unittest.TestCase):
     def test_development_requires_fresh_git_state(self) -> None:
         self.assertIn("git status --short", self.rendered("development"))
 
+    def test_plan_requires_incident_line_and_repeat_class(self) -> None:
+        output = self.rendered("plan")
+        self.assertIn("`Журнал сбоев: <непустой итог>`", output)
+        self.assertIn("Повтор класса", output)
+        self.assertIn("не больше двух", output)
+
+    def test_incidents_has_map_and_artifact_rule(self) -> None:
+        output = self.rendered("incidents")
+        self.assertIn("## Карта записей", output)
+        self.assertIn("«без действия» и причина", output)
+        self.assertIn("правила P", output)
+
+    def test_pipeline_points_to_plan_incident_line(self) -> None:
+        output = self.rendered("pipeline")
+        self.assertIn("включая строку `Журнал сбоев`", output)
+
+    def test_plan_critic_checks_incident_line(self) -> None:
+        output = self.rendered("plan-critic")
+        self.assertIn("`Журнал сбоев: <непустой итог>`", output)
+        self.assertIn("правило повтора класса", output)
+
+    def test_agent_safety_marks_stage_hook_not_boundary(self) -> None:
+        output = self.rendered("agent-safety")
+        self.assertIn("Этапный хук харнесса относится к дисциплине этапа", output)
+        self.assertIn("профиль клиента вне репозитория", output)
+
     def test_fragment_with_heading_rejected(self) -> None:
         with self.assertRaises(TemplateError):
             self.rendered("architecture", fragments={"adapter:systems": "# Свой раздел"})
